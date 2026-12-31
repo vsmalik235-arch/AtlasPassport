@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AtlasPassport</string>
+    <string name="app_name">AtlasPassport V2</string>
     <string name="channel_download_name">Offline Area Packs</string>
     <string name="channel_download_desc">Progress notifications while downloading offline map tiles, POIs, and travel guides.</string>
     <string name="channel_stamp_name">Passport Stamps</string>
