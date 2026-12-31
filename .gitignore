@@ -26,3 +26,6 @@ captures/
 # OS artifacts
 .DS_Store
 Thumbs.db
+
+# Ignore auto-attached clone folder
+vsmalik235-arch/
