@@ -21,12 +21,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.atlaspassport.app.R
 import com.atlaspassport.app.data.local.entity.LocalPoiEntity
 import com.atlaspassport.app.data.local.entity.TravelPlaceEntity
+import com.atlaspassport.app.domain.model.ExploredPin
 import com.atlaspassport.app.domain.model.GeoPoint
+import com.atlaspassport.app.domain.model.MapStyleOption
 import com.atlaspassport.app.domain.model.PlaceStatus
 import com.atlaspassport.app.domain.model.PoiCategory
 import com.atlaspassport.app.location.LocationPermissionHelper
 import com.atlaspassport.app.ui.components.VectorBitmapHelper
-import com.atlaspassport.app.workers.OfflineMapPackDownloader
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -57,12 +58,15 @@ private const val SRC_PLACES = "atlas-places-source"
 private const val SRC_POIS = "atlas-pois-source"
 private const val SRC_ROUTE = "atlas-route-source"
 private const val SRC_WORLD_ARCS = "atlas-world-arcs-source"
+private const val SRC_EXPLORED_PIN = "atlas-explored-pin-source"
 private const val LAYER_PLACES = "atlas-places-layer"
 private const val LAYER_POIS = "atlas-pois-layer"
 private const val LAYER_ROUTE = "atlas-route-layer"
 private const val LAYER_WORLD_ARCS = "atlas-world-arcs-layer"
+private const val LAYER_EXPLORED_PIN = "atlas-explored-pin-layer"
 private const val ICON_VISITED = "place_visited"
 private const val ICON_UNVISITED = "place_unvisited"
+private const val ICON_EXPLORED = "place_explored_pin"
 
 @Composable
 fun MapLibreComposable(
@@ -70,12 +74,17 @@ fun MapLibreComposable(
     pois: List<LocalPoiEntity>,
     routePoints: List<GeoPoint>,
     worldArcs: List<List<GeoPoint>>,
+    exploredPin: ExploredPin?,
+    mapStyle: MapStyleOption,
+    followUser: Boolean,
     cameraTarget: LatLng?,
     cameraZoom: Double,
     cameraMoveTrigger: Int = 0,
     worldViewTrigger: Int = 0,
     hasLocationPermission: Boolean,
     onUserLocationChanged: (LatLng) -> Unit,
+    onCameraIdle: (LatLng) -> Unit,
+    onMapLongPress: (LatLng) -> Unit,
     onPlaceClick: (String) -> Unit,
     onPoiClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -83,7 +92,8 @@ fun MapLibreComposable(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
-    var styleReady by remember { mutableStateOf(false) }
+    var styleReadyVersion by remember { mutableStateOf(0) }
+    var loadedStyleUrl by remember { mutableStateOf<String?>(null) }
     var isForeground by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
     }
@@ -105,9 +115,7 @@ fun MapLibreComposable(
                     isForeground = true
                     mapView.onResume()
                 }
-                Lifecycle.Event.ON_PAUSE -> {
-                    mapView.onPause()
-                }
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> {
                     isForeground = false
                     disableLocationComponent(mapRef)
@@ -131,21 +139,33 @@ fun MapLibreComposable(
         }
     }
 
-    // Activate / deactivate MapLibre's live user puck strictly while in the foreground
-    LaunchedEffect(styleReady, mapRef, hasLocationPermission, isForeground) {
+    // Load or swap OpenFreeMap style cleanly (Liberty / Bright / Dark)
+    LaunchedEffect(mapRef, mapStyle) {
+        val map = mapRef ?: return@LaunchedEffect
+        if (loadedStyleUrl == mapStyle.styleUrl) return@LaunchedEffect
+        loadedStyleUrl = mapStyle.styleUrl
+        map.setStyle(mapStyle.styleUrl) { style ->
+            registerMarkerImages(context, style)
+            setupOverlayLayers(style, isDark = mapStyle == MapStyleOption.DARK)
+            styleReadyVersion++
+        }
+    }
+
+    // Foreground-only MapLibre LocationComponent puck + follow-user camera mode
+    LaunchedEffect(styleReadyVersion, mapRef, hasLocationPermission, isForeground, followUser) {
         val map = mapRef ?: return@LaunchedEffect
         val style = map.style ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
+        if (styleReadyVersion == 0) return@LaunchedEffect
 
         val permitted = hasLocationPermission || LocationPermissionHelper.hasAnyLocation(context)
         if (permitted && isForeground) {
-            enableLocationComponent(context, map, style)
+            enableLocationComponent(context, map, style, followUser)
         } else {
             disableLocationComponent(map)
         }
     }
 
-    // Foreground-only FusedLocationProviderClient updates for auto-centering & live routing
+    // Foreground-only FusedLocationProviderClient updates
     DisposableEffect(context, lifecycleOwner, hasLocationPermission, isForeground) {
         val permitted = hasLocationPermission || LocationPermissionHelper.hasAnyLocation(context)
         if (!permitted || !isForeground) {
@@ -185,9 +205,9 @@ fun MapLibreComposable(
         }
     }
 
-    LaunchedEffect(styleReady, places) {
+    LaunchedEffect(styleReadyVersion, places) {
         val style = mapRef?.style ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
+        if (styleReadyVersion == 0) return@LaunchedEffect
         val features = places.map { place ->
             Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude)).apply {
                 addStringProperty("id", place.id)
@@ -202,9 +222,9 @@ fun MapLibreComposable(
             ?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    LaunchedEffect(styleReady, pois) {
+    LaunchedEffect(styleReadyVersion, pois) {
         val style = mapRef?.style ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
+        if (styleReadyVersion == 0) return@LaunchedEffect
         val features = pois.map { poi ->
             Feature.fromGeometry(Point.fromLngLat(poi.longitude, poi.latitude)).apply {
                 addStringProperty("id", poi.id)
@@ -216,9 +236,25 @@ fun MapLibreComposable(
             ?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    LaunchedEffect(styleReady, routePoints) {
+    LaunchedEffect(styleReadyVersion, exploredPin) {
         val style = mapRef?.style ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
+        if (styleReadyVersion == 0) return@LaunchedEffect
+        val source = style.getSourceAs<GeoJsonSource>(SRC_EXPLORED_PIN) ?: return@LaunchedEffect
+        if (exploredPin != null) {
+            val feature = Feature.fromGeometry(
+                Point.fromLngLat(exploredPin.longitude, exploredPin.latitude)
+            ).apply {
+                addStringProperty("icon", ICON_EXPLORED)
+            }
+            source.setGeoJson(feature)
+        } else {
+            source.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+        }
+    }
+
+    LaunchedEffect(styleReadyVersion, routePoints) {
+        val style = mapRef?.style ?: return@LaunchedEffect
+        if (styleReadyVersion == 0) return@LaunchedEffect
         val source = style.getSourceAs<GeoJsonSource>(SRC_ROUTE) ?: return@LaunchedEffect
         if (routePoints.size >= 2) {
             val line = LineString.fromLngLats(
@@ -230,9 +266,9 @@ fun MapLibreComposable(
         }
     }
 
-    LaunchedEffect(styleReady, worldArcs) {
+    LaunchedEffect(styleReadyVersion, worldArcs) {
         val style = mapRef?.style ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
+        if (styleReadyVersion == 0) return@LaunchedEffect
         val source = style.getSourceAs<GeoJsonSource>(SRC_WORLD_ARCS) ?: return@LaunchedEffect
         val features = worldArcs
             .filter { it.size >= 2 }
@@ -269,13 +305,13 @@ fun MapLibreComposable(
                         mapRef = map
                         map.uiSettings.isCompassEnabled = true
                         map.uiSettings.isRotateGesturesEnabled = true
-                        map.setStyle(OfflineMapPackDownloader.OPEN_FREE_MAP_STYLE_URL) { style ->
-                            registerMarkerImages(context, style)
-                            setupOverlayLayers(style)
-                            styleReady = true
-                            cameraTarget?.let { target ->
-                                map.moveCamera(CameraUpdateFactory.newLatLngZoom(target, cameraZoom))
-                            }
+                        map.uiSettings.isTiltGesturesEnabled = true
+                        map.addOnCameraIdleListener {
+                            map.cameraPosition.target?.let { onCameraIdle(it) }
+                        }
+                        map.addOnMapLongClickListener { latLng ->
+                            onMapLongPress(latLng)
+                            true
                         }
                         map.addOnMapClickListener { latLng ->
                             val screenPoint = map.projection.toScreenLocation(latLng)
@@ -293,6 +329,9 @@ fun MapLibreComposable(
                             }
                             false
                         }
+                        cameraTarget?.let { target ->
+                            map.moveCamera(CameraUpdateFactory.newLatLngZoom(target, cameraZoom))
+                        }
                     }
                 }
             },
@@ -305,7 +344,8 @@ fun MapLibreComposable(
 private fun enableLocationComponent(
     context: android.content.Context,
     map: MapLibreMap,
-    style: Style
+    style: Style,
+    followUser: Boolean
 ) {
     runCatching {
         val options = LocationComponentOptions.builder(context)
@@ -329,7 +369,7 @@ private fun enableLocationComponent(
                 activateLocationComponent(activationOptions)
             }
             isLocationComponentEnabled = true
-            cameraMode = CameraMode.NONE
+            cameraMode = if (followUser) CameraMode.TRACKING_COMPASS else CameraMode.NONE
             renderMode = RenderMode.COMPASS
         }
     }
@@ -354,6 +394,10 @@ private fun registerMarkerImages(context: android.content.Context, style: Style)
         ICON_UNVISITED,
         VectorBitmapHelper.renderBitmap(context, R.drawable.ic_place_unvisited_badge, 108)
     )
+    style.addImage(
+        ICON_EXPLORED,
+        VectorBitmapHelper.renderBitmap(context, R.drawable.ic_explored_pin, 112)
+    )
     for (category in PoiCategory.entries) {
         style.addImage(
             category.iconResName,
@@ -366,13 +410,13 @@ private fun registerMarkerImages(context: android.content.Context, style: Style)
     }
 }
 
-private fun setupOverlayLayers(style: Style) {
+private fun setupOverlayLayers(style: Style, isDark: Boolean) {
     style.addSource(GeoJsonSource(SRC_WORLD_ARCS))
     style.addLayer(
         LineLayer(LAYER_WORLD_ARCS, SRC_WORLD_ARCS).withProperties(
-            PropertyFactory.lineColor(AndroidColor.parseColor("#C89B3C")),
+            PropertyFactory.lineColor(AndroidColor.parseColor(if (isDark) "#F2D392" else "#C89B3C")),
             PropertyFactory.lineWidth(2.6f),
-            PropertyFactory.lineOpacity(0.82f),
+            PropertyFactory.lineOpacity(0.84f),
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
             PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             PropertyFactory.lineDasharray(arrayOf(2.4f, 1.8f))
@@ -383,10 +427,9 @@ private fun setupOverlayLayers(style: Style) {
     style.addLayer(
         LineLayer(LAYER_ROUTE, SRC_ROUTE).withProperties(
             PropertyFactory.lineColor(AndroidColor.parseColor("#C45C3E")),
-            PropertyFactory.lineWidth(4.5f),
+            PropertyFactory.lineWidth(5.2f),
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-            PropertyFactory.lineDasharray(arrayOf(2.2f, 1.4f))
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)
         )
     )
 
@@ -405,6 +448,17 @@ private fun setupOverlayLayers(style: Style) {
         SymbolLayer(LAYER_PLACES, SRC_PLACES).withProperties(
             PropertyFactory.iconImage(Expression.get("icon")),
             PropertyFactory.iconSize(0.92f),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true)
+        )
+    )
+
+    style.addSource(GeoJsonSource(SRC_EXPLORED_PIN))
+    style.addLayer(
+        SymbolLayer(LAYER_EXPLORED_PIN, SRC_EXPLORED_PIN).withProperties(
+            PropertyFactory.iconImage(Expression.get("icon")),
+            PropertyFactory.iconSize(0.98f),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true)
         )

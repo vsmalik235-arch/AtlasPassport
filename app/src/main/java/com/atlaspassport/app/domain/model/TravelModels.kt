@@ -77,3 +77,50 @@ data class PlaceSearchResult(
     val longitude: Double,
     val source: String
 )
+
+enum class MapStyleOption(
+    val label: String,
+    val styleUrl: String
+) {
+    LIBERTY("Liberty", "https://tiles.openfreemap.org/styles/liberty"),
+    BRIGHT("Bright", "https://tiles.openfreemap.org/styles/bright"),
+    DARK("Dark", "https://tiles.openfreemap.org/styles/dark")
+}
+
+enum class RouteProfile(
+    val osrmProfile: String,
+    val label: String
+) {
+    DRIVING("driving", "Drive"),
+    WALKING("foot", "Walk"),
+    CYCLING("bike", "Cycle")
+}
+
+data class RouteStep(
+    val instruction: String,
+    val distanceMeters: Double,
+    val modifier: String? = null
+)
+
+data class ActiveRouteState(
+    val destinationId: String?,
+    val destinationName: String,
+    val destLat: Double,
+    val destLon: Double,
+    val profile: RouteProfile,
+    val distanceMeters: Double,
+    val durationSeconds: Double,
+    val points: List<GeoPoint>,
+    val steps: List<RouteStep> = emptyList(),
+    val isFallbackStraightLine: Boolean
+)
+
+data class ExploredPin(
+    val name: String,
+    val subtitle: String,
+    val country: String,
+    val region: String,
+    val latitude: Double,
+    val longitude: Double,
+    val source: String
+)

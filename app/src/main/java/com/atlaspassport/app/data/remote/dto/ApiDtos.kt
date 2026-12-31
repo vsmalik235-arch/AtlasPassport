@@ -114,5 +114,25 @@ data class OsrmRouteResponseDto(
 data class OsrmRouteDto(
     val distance: Double = 0.0,
     val duration: Double = 0.0,
-    val geometry: String = ""
+    val geometry: String = "",
+    val legs: List<OsrmLegDto> = emptyList()
+)
+
+@Serializable
+data class OsrmLegDto(
+    val steps: List<OsrmStepDto> = emptyList()
+)
+
+@Serializable
+data class OsrmStepDto(
+    val distance: Double = 0.0,
+    val duration: Double = 0.0,
+    val name: String = "",
+    val maneuver: OsrmManeuverDto? = null
+)
+
+@Serializable
+data class OsrmManeuverDto(
+    val type: String = "",
+    val modifier: String? = null
 )

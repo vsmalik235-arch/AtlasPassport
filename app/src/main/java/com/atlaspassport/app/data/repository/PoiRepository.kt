@@ -52,4 +52,23 @@ class PoiRepository @Inject constructor(
             parsed.size
         }
     }
+
+    /**
+     * Queries Overpass for nearby POIs around any map viewport center without mutating saved trips.
+     */
+    suspend fun exploreAreaPois(
+        centerLat: Double,
+        centerLon: Double,
+        radiusKm: Double = 3.5
+    ): Result<List<LocalPoiEntity>> {
+        if (!networkMonitor.checkCurrentConnectivity()) {
+            return Result.failure(IllegalStateException("Offline — showing cached POIs"))
+        }
+        val bbox = GeoMath.boundingBoxFromRadius(centerLat, centerLon, radiusKm)
+        val query = OverpassQueryBuilder.buildBoundingBoxQuery(bbox, timeoutSeconds = 20, perCategoryLimit = 18)
+        return runCatching {
+            val response = overpassApi.queryPois(query)
+            OverpassParser.parse(response, placeId = "explore", maxPerCategory = 15)
+        }
+    }
 }

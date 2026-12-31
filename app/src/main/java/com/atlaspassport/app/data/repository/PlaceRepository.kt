@@ -46,15 +46,24 @@ class PlaceRepository @Inject constructor(
 
     suspend fun getAllPlaces(): List<TravelPlaceEntity> = placeDao.getAll()
 
-    suspend fun searchPlacesOnline(query: String): Result<List<PlaceSearchResult>> {
+    suspend fun searchPlacesOnline(
+        query: String,
+        biasLat: Double? = null,
+        biasLon: Double? = null
+    ): Result<List<PlaceSearchResult>> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return Result.success(emptyList())
         if (!networkMonitor.checkCurrentConnectivity()) {
-            return Result.failure(IllegalStateException("Offline — add manually to sync later"))
+            return Result.failure(IllegalStateException("Offline — showing saved places"))
         }
 
         val photonResults = runCatching {
-            photonApi.search(trimmed, limit = 10).features.mapNotNull { feature ->
+            photonApi.search(
+                query = trimmed,
+                limit = 10,
+                lat = biasLat,
+                lon = biasLon
+            ).features.mapNotNull { feature ->
                 val coords = feature.geometry.coordinates
                 if (coords.size < 2) return@mapNotNull null
                 val props = feature.properties

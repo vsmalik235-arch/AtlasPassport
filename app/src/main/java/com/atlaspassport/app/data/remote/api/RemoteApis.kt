@@ -18,7 +18,9 @@ interface PhotonApi {
     suspend fun search(
         @Query("q") query: String,
         @Query("limit") limit: Int = 10,
-        @Query("lang") lang: String = "en"
+        @Query("lang") lang: String = "en",
+        @Query("lat") lat: Double? = null,
+        @Query("lon") lon: Double? = null
     ): PhotonResponseDto
 }
 
@@ -67,6 +69,7 @@ interface OsrmApi {
         @Path("profile") profile: String,
         @Path("coordinates", encoded = true) coordinates: String,
         @Query("overview") overview: String = "full",
-        @Query("geometries") geometries: String = "polyline"
+        @Query("geometries") geometries: String = "polyline",
+        @Query("steps") steps: String = "true"
     ): OsrmRouteResponseDto
 }
