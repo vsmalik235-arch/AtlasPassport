@@ -6,51 +6,18 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Deep midnight-to-ocean-teal gradient canvas -->
+    <!-- Clean warm editorial passport-cream background -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="14"
-                android:startY="6"
-                android:endX="94"
-                android:endY="102">
-                <item android:offset="0.0" android:color="#0E1F36" />
-                <item android:offset="0.52" android:color="#16354E" />
-                <item android:offset="1.0" android:color="#1E4D5A" />
+                android:startX="54"
+                android:startY="0"
+                android:endX="54"
+                android:endY="108">
+                <item android:offset="0.0" android:color="#FFFFFAF1" />
+                <item android:offset="1.0" android:color="#FFF0E5D1" />
             </gradient>
         </aapt:attr>
     </path>
-
-    <!-- Soft warm horizon radial glow behind emblem -->
-    <path android:pathData="M54,10a44,44 0 1,0 0,88a44,44 0 1,0 0,-88z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="54"
-                android:centerY="46"
-                android:gradientRadius="46">
-                <item android:offset="0.0" android:color="#40E6B87A" />
-                <item android:offset="0.5" android:color="#14E6B87A" />
-                <item android:offset="1.0" android:color="#000E1F36" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Subtle cartographic globe rings & meridians -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#22FFF4E0"
-        android:strokeWidth="0.9"
-        android:pathData="M54,18a36,36 0 1,0 0,72a36,36 0 1,0 0,-72z" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#18FFF4E0"
-        android:strokeWidth="0.7"
-        android:pathData="M54,18 C38,32 38,76 54,90 M54,18 C70,32 70,76 54,90 M18,54 H90" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#14C89B3C"
-        android:strokeWidth="0.75"
-        android:pathData="M24,36 Q54,48 84,36 M24,72 Q54,60 84,72" />
 </vector>

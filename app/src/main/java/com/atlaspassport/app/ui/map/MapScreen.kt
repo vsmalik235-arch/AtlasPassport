@@ -1,5 +1,7 @@
 package com.atlaspassport.app.ui.map
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,11 +36,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Layers
@@ -50,6 +54,7 @@ import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.TurnRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,9 +69,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -79,6 +86,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -116,6 +124,7 @@ fun MapScreen(
     viewModel: MapViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val currentTravel = state.places.firstOrNull { it.status == PlaceStatus.CURRENT_TRAVEL }
         ?: state.places.firstOrNull()
@@ -132,6 +141,7 @@ fun MapScreen(
     var showShieldSheet by remember { mutableStateOf(false) }
     var showStyleMenu by remember { mutableStateOf(false) }
     var showStepsExpanded by remember { mutableStateOf(false) }
+    var customPlaceDraft by remember { mutableStateOf<Triple<String, Double, Double>?>(null) }
     var cameraTarget by remember {
         mutableStateOf(
             currentTravel?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(22.5937, 78.9629)
@@ -259,7 +269,7 @@ fun MapScreen(
                     ) {
                         if (state.searchQuery.isEmpty()) {
                             Text(
-                                text = "Search places, cities, cafes…",
+                                text = "Search places, farmhouses, shops or coords…",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -269,7 +279,9 @@ fun MapScreen(
                         BasicTextField(
                             value = state.searchQuery,
                             onValueChange = {
-                                viewModel.onSearchQueryChange(it, userLocation?.latitude, userLocation?.longitude)
+                                val biasLat = userLocation?.latitude ?: viewportCenter.latitude
+                                val biasLon = userLocation?.longitude ?: viewportCenter.longitude
+                                viewModel.onSearchQueryChange(it, biasLat, biasLon)
                             },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -280,7 +292,9 @@ fun MapScreen(
                             keyboardActions = KeyboardActions(
                                 onSearch = {
                                     focusManager.clearFocus()
-                                    viewModel.submitSearch(userLocation?.latitude, userLocation?.longitude)
+                                    val biasLat = userLocation?.latitude ?: viewportCenter.latitude
+                                    val biasLon = userLocation?.longitude ?: viewportCenter.longitude
+                                    viewModel.submitSearch(biasLat, biasLon)
                                 }
                             ),
                             modifier = Modifier.fillMaxWidth()
@@ -327,8 +341,9 @@ fun MapScreen(
                 }
             }
 
-            // Live autocomplete dropdown (offline saved + cached POIs + Photon/Nominatim)
-            AnimatedVisibility(visible = state.searchQuery.isNotBlank() && state.searchResults.isNotEmpty()) {
+            // Live autocomplete dropdown (offline saved + cached POIs + Overpass Local + Photon + Nominatim + Coords)
+            val trimmedQuery = state.searchQuery.trim()
+            AnimatedVisibility(visible = trimmedQuery.length >= 2) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
@@ -336,14 +351,14 @@ fun MapScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp)
-                        .heightIn(max = 280.dp)
+                        .heightIn(max = 320.dp)
                 ) {
                     LazyColumn {
                         items(state.searchResults, key = { it.id }) { hit ->
-                            val distText = userLocation?.let { live ->
+                            val distText = (userLocation ?: viewportCenter).let { ref ->
                                 DateFormatters.formatDistance(
                                     GeoMath.haversineDistanceMeters(
-                                        live.latitude, live.longitude, hit.latitude, hit.longitude
+                                        ref.latitude, ref.longitude, hit.latitude, hit.longitude
                                     )
                                 )
                             }
@@ -354,17 +369,26 @@ fun MapScreen(
                                         focusManager.clearFocus()
                                         viewModel.selectSearchHit(hit)
                                         cameraTarget = LatLng(hit.latitude, hit.longitude)
-                                        cameraZoom = if (hit.cachedPoi != null || hit.source == "Photon") 14.8 else 12.2
+                                        cameraZoom = if (
+                                            hit.cachedPoi != null ||
+                                            hit.source == "Local OSM" ||
+                                            hit.source == "Coordinates" ||
+                                            hit.source == "Photon"
+                                        ) 15.2 else 12.8
                                         cameraMoveTrigger++
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.LocationOn,
                                     contentDescription = null,
-                                    tint = if (hit.savedPlaceId != null) BotanicalSage else CompassTerracotta,
+                                    tint = when (hit.source) {
+                                        "Saved", "Local OSM" -> BotanicalSage
+                                        "Coordinates" -> PassportGold
+                                        else -> CompassTerracotta
+                                    },
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
@@ -383,13 +407,11 @@ fun MapScreen(
                                     )
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    if (distText != null) {
-                                        Text(
-                                            text = distText,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                                    Text(
+                                        text = distText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                     Text(
                                         text = hit.source,
                                         style = MaterialTheme.typography.labelSmall,
@@ -399,12 +421,96 @@ fun MapScreen(
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                         }
+
+                        if (!state.isSearching && state.searchResults.isEmpty()) {
+                            item(key = "no_osm_hits") {
+                                Text(
+                                    text = "Not listed on OpenStreetMap yet. You can add it offline below, paste its GPS coords/pin link, or check an external map:",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                            }
+                        }
+
+                        // Action footer for unlisted farmhouses, villas, and small local businesses
+                        item(key = "add_custom_local") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        focusManager.clearFocus()
+                                        val target = userLocation ?: viewportCenter
+                                        customPlaceDraft = Triple(trimmedQuery, target.latitude, target.longitude)
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AddLocationAlt,
+                                    contentDescription = null,
+                                    tint = BotanicalSage,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Add \"$trimmedQuery\" on this map",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "Save farmhouse, shop or pin offline forever (long-press map to pick exact spot)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2
+                                    )
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                        }
+
+                        item(key = "external_map_handoff") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        focusManager.clearFocus()
+                                        val ref = userLocation ?: viewportCenter
+                                        val geoUri = Uri.parse(
+                                            "geo:${ref.latitude},${ref.longitude}?q=${Uri.encode(trimmedQuery)}"
+                                        )
+                                        val intent = Intent(Intent.ACTION_VIEW, geoUri)
+                                        runCatching { context.startActivity(intent) }
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Look up \"$trimmedQuery\" in another map app",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
 
             // "Search this area" + 6 Toggleable POI Category Filter Chips
-            if (state.searchResults.isEmpty()) {
+            if (trimmedQuery.length < 2) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -655,6 +761,10 @@ fun MapScreen(
                         )
                     },
                     onNearby = { viewModel.exploreNearby(pin.latitude, pin.longitude) },
+                    onEditAndSave = {
+                        val prefill = if (pin.name == "Dropped Pin" || pin.name == "Pinned Location") "" else pin.name
+                        customPlaceDraft = Triple(prefill, pin.latitude, pin.longitude)
+                    },
                     onSaveTrip = { viewModel.saveExploredPinToTrips(pin, downloadOfflinePack = false) },
                     onSaveOffline = { viewModel.saveExploredPinToTrips(pin, downloadOfflinePack = true) }
                 )
@@ -691,6 +801,26 @@ fun MapScreen(
 
     if (showShieldSheet) {
         AtlasShieldSheet(onDismiss = { showShieldSheet = false })
+    }
+
+    customPlaceDraft?.let { (initialName, lat, lon) ->
+        AddCustomPlaceDialog(
+            initialName = initialName,
+            latitude = lat,
+            longitude = lon,
+            onDismiss = { customPlaceDraft = null },
+            onSave = { name, category, notes, downloadOffline ->
+                viewModel.saveCustomPlace(
+                    name = name,
+                    categoryHint = category,
+                    notes = notes,
+                    latitude = lat,
+                    longitude = lon,
+                    downloadOfflinePack = downloadOffline
+                )
+                customPlaceDraft = null
+            }
+        )
     }
 }
 
@@ -842,6 +972,7 @@ private fun ExploredPinCard(
     onClose: () -> Unit,
     onDirections: () -> Unit,
     onNearby: () -> Unit,
+    onEditAndSave: () -> Unit,
     onSaveTrip: () -> Unit,
     onSaveOffline: () -> Unit
 ) {
@@ -886,6 +1017,9 @@ private fun ExploredPinCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                IconButton(onClick = onEditAndSave) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Name & save place")
                 }
                 IconButton(onClick = onClose) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close")
@@ -1100,4 +1234,90 @@ private fun PoiMarkerCard(
             }
         }
     }
+}
+
+@Composable
+private fun AddCustomPlaceDialog(
+    initialName: String,
+    latitude: Double,
+    longitude: Double,
+    onDismiss: () -> Unit,
+    onSave: (name: String, category: String, notes: String, downloadOffline: Boolean) -> Unit
+) {
+    val categoryOptions = listOf("Farmhouse", "Local Shop", "Homestay", "Dhaba / Food", "Enterprise", "Temple")
+    var placeName by remember(initialName) { mutableStateOf(initialName) }
+    var selectedCategory by remember { mutableStateOf("Farmhouse") }
+    var notes by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.AddLocationAlt, contentDescription = null, tint = BotanicalSage)
+                Text("Add Local Place")
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = String.format(java.util.Locale.US, "Pin: %.5f, %.5f", latitude, longitude),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = placeName,
+                    onValueChange = { placeName = it },
+                    label = { Text("Place / Business Name") },
+                    placeholder = { Text("e.g., Patil Farmhouse, Shree Dairy") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(categoryOptions) { option ->
+                        FilterChip(
+                            selected = selectedCategory == option,
+                            onClick = { selectedCategory = option },
+                            label = { Text(option, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes / Phone / Landmark (optional)") },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Tip: Saved locally in Room and searchable offline. You can also paste WhatsApp coordinates or map links in the search bar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(placeName, selectedCategory, notes, false) },
+                enabled = placeName.isNotBlank()
+            ) {
+                Text("Save Place")
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(
+                    onClick = { onSave(placeName, selectedCategory, notes, true) },
+                    enabled = placeName.isNotBlank()
+                ) {
+                    Text("Save Offline Pack")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel")
+                }
+            }
+        }
+    )
 }

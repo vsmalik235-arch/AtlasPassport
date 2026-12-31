@@ -31,8 +31,19 @@ interface NominatimApi {
         @Query("q") query: String,
         @Query("format") format: String = "json",
         @Query("addressdetails") addressDetails: Int = 1,
-        @Query("limit") limit: Int = 10
+        @Query("extratags") extraTags: Int = 1,
+        @Query("limit") limit: Int = 12,
+        @Query("viewbox") viewbox: String? = null,
+        @Query("bounded") bounded: Int? = null
     ): List<NominatimResultDto>
+
+    @GET("reverse")
+    suspend fun reverse(
+        @Query("lat") lat: Double,
+        @Query("lon") lon: Double,
+        @Query("format") format: String = "json",
+        @Query("addressdetails") addressDetails: Int = 1
+    ): com.atlaspassport.app.data.remote.dto.NominatimReverseDto
 }
 
 interface OverpassApi {

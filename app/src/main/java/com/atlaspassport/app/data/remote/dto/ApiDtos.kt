@@ -22,10 +22,13 @@ data class PhotonGeometryDto(
 @Serializable
 data class PhotonPropertiesDto(
     val name: String? = null,
+    val street: String? = null,
     val city: String? = null,
     val state: String? = null,
     val country: String? = null,
-    val county: String? = null
+    val county: String? = null,
+    @SerialName("osm_key") val osmKey: String? = null,
+    @SerialName("osm_value") val osmValue: String? = null
 )
 
 @Serializable
@@ -34,14 +37,28 @@ data class NominatimResultDto(
     @SerialName("display_name") val displayName: String = "",
     val lat: String = "0",
     val lon: String = "0",
+    val type: String? = null,
+    @SerialName("class") val osmClass: String? = null,
+    val extratags: Map<String, String>? = null,
+    val address: NominatimAddressDto? = null
+)
+
+@Serializable
+data class NominatimReverseDto(
+    val name: String? = null,
+    @SerialName("display_name") val displayName: String = "",
     val address: NominatimAddressDto? = null
 )
 
 @Serializable
 data class NominatimAddressDto(
-    val city: String? = null,
-    val town: String? = null,
+    val road: String? = null,
+    val suburb: String? = null,
+    val hamlet: String? = null,
     val village: String? = null,
+    val town: String? = null,
+    val city: String? = null,
+    @SerialName("state_district") val stateDistrict: String? = null,
     val state: String? = null,
     val country: String? = null
 )

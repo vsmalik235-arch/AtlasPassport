@@ -51,4 +51,26 @@ class OverpassParserTest {
         assertEquals(4, parsed.size)
         assertTrue(parsed.all { it.category == PoiCategory.RESTAURANT })
     }
+
+    @Test
+    fun parse_classifiesFarmhouseCraftOfficeAndNamedResults() {
+        val response = OverpassResponseDto(
+            elements = listOf(
+                OverpassElementDto("way", 10L, center = OverpassCenterDto(16.7, 74.2), tags = mapOf("name" to "Patil Farmhouse", "building" to "farmhouse", "addr:village" to "Shiroli")),
+                OverpassElementDto("node", 11L, 16.71, 74.21, tags = mapOf("name" to "Sahyadri Pottery", "craft" to "pottery")),
+                OverpassElementDto("node", 12L, 16.72, 74.22, tags = mapOf("name" to "Green Agro Traders", "office" to "company"))
+            )
+        )
+
+        val pois = OverpassParser.parse(response, placeId = "p3")
+        assertEquals(3, pois.size)
+        assertEquals(PoiCategory.LODGE, pois.first { it.name == "Patil Farmhouse" }.category)
+        assertEquals(PoiCategory.SHOP, pois.first { it.name == "Sahyadri Pottery" }.category)
+        assertEquals(PoiCategory.SHOP, pois.first { it.name == "Green Agro Traders" }.category)
+
+        val named = OverpassParser.parseNamedResults(response)
+        assertEquals(3, named.size)
+        assertEquals("Local OSM", named[0].source)
+        assertEquals("Farmhouse · Shiroli", named[0].region)
+    }
 }

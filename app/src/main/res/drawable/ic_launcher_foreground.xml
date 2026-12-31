@@ -6,120 +6,67 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Soft ambient pin drop shadow -->
+    <!-- Soft ambient disc drop shadow -->
     <path
-        android:fillColor="#3307101C"
-        android:pathData="M54,75.5c9.5,0 16.5,2.2 16.5,4.7s-7,4.7 -16.5,4.7s-16.5,-2.2 -16.5,-4.7s7,-4.7 16.5,-4.7z" />
+        android:fillColor="#280F2D3A"
+        android:pathData="M54,31a25,25 0 1,0 0,50a25,25 0 1,0 0,-50z" />
 
-    <!-- Delicate champagne-gold tilted orbital flight arc (back half) -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeWidth="1.75"
-        android:strokeLineCap="round"
-        android:pathData="M27,63 C22,52 30,38 45,33">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="25"
-                android:startY="63"
-                android:endX="46"
-                android:endY="32">
-                <item android:offset="0.0" android:color="#80F2D392" />
-                <item android:offset="1.0" android:color="#CCF2D392" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Stylized warm cream halo ring framing the pin -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFF7EA"
-        android:strokeWidth="1.6"
-        android:strokeAlpha="0.88"
-        android:pathData="M54,24.5a23.5,23.5 0 1,0 0,47a23.5,23.5 0 1,0 0,-47z" />
-
-    <!-- Elegant sunset coral-terracotta map pin body -->
-    <path android:pathData="M54,26 C42.4,26 33,35.3 33,46.8 C33,59.7 48.2,72.9 52.8,76.7 C53.5,77.3 54.5,77.3 55.2,76.7 C59.8,72.9 75,59.7 75,46.8 C75,35.3 65.6,26 54,26 Z">
+    <!-- Bold deep forest-teal compass medallion -->
+    <path android:pathData="M54,29a25,25 0 1,0 0,50a25,25 0 1,0 0,-50z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="38"
-                android:startY="27"
-                android:endX="68"
-                android:endY="77">
-                <item android:offset="0.0" android:color="#F49470" />
-                <item android:offset="0.48" android:color="#D6583E" />
-                <item android:offset="1.0" android:color="#A63429" />
+                android:startX="34"
+                android:startY="29"
+                android:endX="74"
+                android:endY="79">
+                <item android:offset="0.0" android:color="#FF155364" />
+                <item android:offset="1.0" android:color="#FF0B2536" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Subtle inner highlight crest on upper-left rim of pin -->
+    <!-- Delicate champagne-gold inner calibration ring -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#59FFF6EA"
+        android:strokeColor="#80F0D292"
+        android:strokeWidth="1.2"
+        android:pathData="M54,34a20,20 0 1,0 0,40a20,20 0 1,0 0,-40z" />
+
+    <!-- Minimal cardinal ticks (N / S / E / W) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#CCF0D292"
         android:strokeWidth="1.4"
         android:strokeLineCap="round"
-        android:pathData="M40.5,40.5 C42.8,34 48.2,30 54.5,29.5" />
+        android:pathData="M54,31.2 L54,34.4 M54,73.6 L54,76.8 M31.2,54 L34.4,54 M73.6,54 L76.8,54" />
 
-    <!-- Deep navy inner compass medallion cutout -->
+    <!-- Subtle needle drop shadow -->
     <path
-        android:fillColor="#11243B"
-        android:pathData="M54,34.8a12.2,12.2 0 1,0 0,24.4a12.2,12.2 0 1,0 0,-24.4z" />
+        android:fillColor="#2A05131B"
+        android:pathData="M43.8,41.6 L59.4,50.8 L65.2,68.4 L49.6,59.2 Z" />
 
-    <!-- Gold medallion trim ring -->
+    <!-- Tilted minimalist compass needle (north half: sunset coral-vermilion, -38 deg) -->
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="#E8C67D"
-        android:strokeWidth="1.15"
-        android:pathData="M54,35.6a11.4,11.4 0 1,0 0,22.8a11.4,11.4 0 1,0 0,-22.8z" />
+        android:fillColor="#FFE8563A"
+        android:pathData="M43.2,40.2 L58.4,50.6 L49.6,57.4 Z" />
+    <path
+        android:fillColor="#FFFA7A56"
+        android:pathData="M43.2,40.2 L58.4,50.6 L54,54 Z" />
 
-    <!-- Brushed champagne-gold 4-point north-star compass -->
-    <path android:pathData="M54,37.8 L56.8,44.2 L63.2,47 L56.8,49.8 L54,56.2 L51.2,49.8 L44.8,47 L51.2,44.2 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="46"
-                android:startY="38"
-                android:endX="62"
-                android:endY="56">
-                <item android:offset="0.0" android:color="#FFF4DA" />
-                <item android:offset="0.55" android:color="#EBC878" />
-                <item android:offset="1.0" android:color="#C29032" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Tilted minimalist compass needle (south half: warm ivory) -->
+    <path
+        android:fillColor="#FFFCF6EA"
+        android:pathData="M64.8,67.8 L58.4,50.6 L49.6,57.4 Z" />
+    <path
+        android:fillColor="#FFE0D4BE"
+        android:pathData="M64.8,67.8 L49.6,57.4 L54,54 Z" />
 
-    <!-- Warm ivory compass center rivet -->
+    <!-- Center brass pivot rivet -->
     <path
-        android:fillColor="#FFF8EE"
-        android:pathData="M54,44.8a2.2,2.2 0 1,0 0,4.4a2.2,2.2 0 1,0 0,-4.4z" />
-
-    <!-- Orbital flight arc front sweep + gold star waypoint -->
+        android:fillColor="#FF10303E"
+        android:pathData="M54,51.2a2.8,2.8 0 1,0 0,5.6a2.8,2.8 0 1,0 0,-5.6z" />
     <path
-        android:fillColor="#00000000"
-        android:strokeWidth="1.9"
-        android:strokeLineCap="round"
-        android:pathData="M65,33.5 C79,38 85,50 79.5,60.5 C75.5,68 65.5,72 56,71.8">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="65"
-                android:startY="33"
-                android:endX="56"
-                android:endY="72">
-                <item android:offset="0.0" android:color="#F7DDA0" />
-                <item android:offset="1.0" android:color="#D49E3D" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Tiny ivory/gold paper-sparkle waypoint at top right -->
-    <path
-        android:fillColor="#FFF5DF"
-        android:pathData="M73.5,27.5 L74.4,30.1 L77,31 L74.4,31.9 L73.5,34.5 L72.6,31.9 L70,31 L72.6,30.1 Z" />
-    <!-- Subtle left-bottom destination dot -->
-    <path
-        android:fillColor="#F2D392"
-        android:pathData="M29,60a2.1,2.1 0 1,0 0,4.2a2.1,2.1 0 1,0 0,-4.2z" />
+        android:fillColor="#FFF2C66C"
+        android:pathData="M54,52.7a1.3,1.3 0 1,0 0,2.6a1.3,1.3 0 1,0 0,-2.6z" />
 </vector>

@@ -230,7 +230,7 @@ class MapViewModel @Inject constructor(
 
         return (localPlaces + localPois + remoteHits)
             .distinctBy { "${it.title.lowercase()}|${"%.3f".format(it.latitude)}|${"%.3f".format(it.longitude)}" }
-            .take(10)
+            .take(15)
     }
 
     fun onSearchQueryChange(query: String, biasLat: Double?, biasLon: Double?) {
@@ -274,15 +274,28 @@ class MapViewModel @Inject constructor(
     fun dropPin(lat: Double, lon: Double) {
         selectedPlaceId.value = null
         selectedPoi.value = null
+        val coordText = String.format(Locale.US, "%.5f, %.5f", lat, lon)
         exploredPin.value = ExploredPin(
             name = "Dropped Pin",
-            subtitle = String.format(Locale.US, "%.5f, %.5f", lat, lon),
+            subtitle = coordText,
             country = "",
             region = "",
             latitude = lat,
             longitude = lon,
             source = "Map Pin"
         )
+        viewModelScope.launch {
+            val resolved = placeRepository.reverseGeocodeLabel(lat, lon) ?: return@launch
+            val current = exploredPin.value ?: return@launch
+            if (current.latitude == lat && current.longitude == lon && current.source == "Map Pin") {
+                exploredPin.value = current.copy(
+                    name = resolved.first,
+                    subtitle = resolved.second.ifBlank { coordText },
+                    region = resolved.second,
+                    country = resolved.third
+                )
+            }
+        }
     }
 
     fun selectSearchHit(hit: MapSearchHit) {
@@ -303,6 +316,42 @@ class MapViewModel @Inject constructor(
                     source = hit.source
                 )
             }
+        }
+    }
+
+    fun saveCustomPlace(
+        name: String,
+        categoryHint: String,
+        notes: String,
+        latitude: Double,
+        longitude: Double,
+        downloadOfflinePack: Boolean
+    ) {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return
+        viewModelScope.launch {
+            val rev = placeRepository.reverseGeocodeLabel(latitude, longitude)
+            val status = if (downloadOfflinePack) PlaceStatus.CURRENT_TRAVEL else PlaceStatus.PLANNED
+            val saved = placeRepository.addPlace(
+                name = cleanName,
+                country = rev?.third.orEmpty(),
+                region = rev?.second.orEmpty(),
+                latitude = latitude,
+                longitude = longitude,
+                status = status,
+                notes = notes.trim(),
+                customSpecialty = categoryHint.trim()
+            )
+            if (downloadOfflinePack) {
+                placeRepository.updateOfflinePackStatus(saved.id, OfflinePackStatus.QUEUED, 5)
+                workScheduler.enqueueAreaPackDownload(saved.id)
+                statusBanner.value = "Saved ${saved.name} — caching 12 km offline area"
+            } else {
+                statusBanner.value = "Saved \"${saved.name}\" — now searchable offline!"
+            }
+            clearSearch()
+            exploredPin.value = null
+            selectedPlaceId.value = saved.id
         }
     }
 
