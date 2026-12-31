@@ -11,6 +11,7 @@ import com.atlaspassport.app.domain.model.PlaceSearchResult
 import com.atlaspassport.app.domain.model.PlaceStatus
 import com.atlaspassport.app.domain.model.UnlockSource
 import com.atlaspassport.app.ui.stamp.StampBitmapExporter
+import com.atlaspassport.app.ui.stamp.StampPhotoFetcher
 import com.atlaspassport.app.workers.WorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,7 @@ class TripsViewModel @Inject constructor(
     private val placeRepository: PlaceRepository,
     private val stampRepository: StampRepository,
     private val stampBitmapExporter: StampBitmapExporter,
+    private val stampPhotoFetcher: StampPhotoFetcher,
     private val workScheduler: WorkScheduler,
     networkMonitor: NetworkMonitor
 ) : ViewModel() {
@@ -174,9 +176,11 @@ class TripsViewModel @Inject constructor(
             if (place.status == PlaceStatus.VISITED) {
                 placeRepository.updateStatus(place.id, PlaceStatus.PLANNED, null)
             } else {
+                val match = stampPhotoFetcher.findOrFetchPhoto(place, preferUserPhoto = true)
                 val stamp = stampRepository.unlockStampForPlace(
                     placeId = place.id,
                     source = UnlockSource.MANUAL,
+                    photoPath = match.localPhotoPath,
                     bitmapPathProvider = { s -> stampBitmapExporter.exportAndSave(s) }
                 )
                 feedbackMessage.value = stamp?.let {

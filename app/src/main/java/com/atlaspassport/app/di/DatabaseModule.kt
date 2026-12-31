@@ -3,6 +3,7 @@ package com.atlaspassport.app.di
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.atlaspassport.app.data.local.AtlasDatabase
 import com.atlaspassport.app.data.local.SeedDataProvider
@@ -27,6 +28,12 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    private val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE passport_stamps ADD COLUMN photoPath TEXT")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAtlasDatabase(
@@ -39,6 +46,7 @@ object DatabaseModule {
             AtlasDatabase::class.java,
             "atlas_passport.db"
         )
+            .addMigrations(MIGRATION_1_2)
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)

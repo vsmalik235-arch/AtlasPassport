@@ -33,14 +33,16 @@ enum class SpecialtyType(
     val emblemResName: String,
     val defaultInkHex: String
 ) {
-    CULINARY("Local Cuisine", "ic_stamp_culinary", "#A63232"),
-    MOUNTAIN("Alpine Heritage", "ic_stamp_mountain", "#2A5C45"),
-    ARCHITECTURE("Historic Architecture", "ic_stamp_architecture", "#4A2E7A"),
-    COASTAL("Coastal & Maritime", "ic_stamp_coastal", "#165B83"),
-    TEA_COFFEE("Tea & Coffee Craft", "ic_stamp_tea_coffee", "#6B4423"),
-    ARTISAN("Artisan Crafts", "ic_stamp_artisan", "#A35C1E"),
-    WILDLIFE("Nature & Wildlife", "ic_stamp_wildlife", "#1F6F54"),
-    COMPASS("World Explorer", "ic_stamp_compass", "#1B2A41")
+    TEMPLE("Sacred Temple", "ic_stamp_temple", "#B83B1D"),
+    CITY_SKYLINE("City Skyline", "ic_stamp_skyline", "#0F4C81"),
+    CULINARY("Local Cuisine", "ic_stamp_culinary", "#A62424"),
+    MOUNTAIN("Himalayan & Alpine", "ic_stamp_mountain", "#14532D"),
+    ARCHITECTURE("Historic Heritage", "ic_stamp_architecture", "#5B21B6"),
+    COASTAL("Coastal & Maritime", "ic_stamp_coastal", "#0E5A8A"),
+    TEA_COFFEE("Tea & Coffee Craft", "ic_stamp_tea_coffee", "#7C3F1C"),
+    ARTISAN("Artisan Crafts", "ic_stamp_artisan", "#B45309"),
+    WILDLIFE("Nature & Wildlife", "ic_stamp_wildlife", "#166534"),
+    COMPASS("World Journey", "ic_stamp_compass", "#1E3A5F")
 }
 
 enum class StampBorderShape {

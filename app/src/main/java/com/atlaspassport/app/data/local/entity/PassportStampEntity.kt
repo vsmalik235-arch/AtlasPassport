@@ -36,5 +36,6 @@ data class PassportStampEntity(
     val arrivalDateText: String,
     val unlockedVia: UnlockSource,
     val unlockedAtEpochMs: Long,
-    val stampBitmapPath: String? = null
+    val stampBitmapPath: String? = null,
+    val photoPath: String? = null
 )

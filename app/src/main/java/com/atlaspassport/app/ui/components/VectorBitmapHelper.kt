@@ -24,6 +24,8 @@ object VectorBitmapHelper {
 
     @DrawableRes
     fun stampEmblemRes(type: SpecialtyType): Int = when (type) {
+        SpecialtyType.TEMPLE -> R.drawable.ic_stamp_temple
+        SpecialtyType.CITY_SKYLINE -> R.drawable.ic_stamp_skyline
         SpecialtyType.CULINARY -> R.drawable.ic_stamp_culinary
         SpecialtyType.MOUNTAIN -> R.drawable.ic_stamp_mountain
         SpecialtyType.ARCHITECTURE -> R.drawable.ic_stamp_architecture
@@ -36,6 +38,8 @@ object VectorBitmapHelper {
 
     @DrawableRes
     fun stampEmblemResByName(name: String): Int = when (name) {
+        "ic_stamp_temple" -> R.drawable.ic_stamp_temple
+        "ic_stamp_skyline" -> R.drawable.ic_stamp_skyline
         "ic_stamp_culinary" -> R.drawable.ic_stamp_culinary
         "ic_stamp_mountain" -> R.drawable.ic_stamp_mountain
         "ic_stamp_architecture" -> R.drawable.ic_stamp_architecture

@@ -9,13 +9,21 @@ class SpecialtyExtractorTest {
 
     @Test
     fun extract_identifiesTeaAndMatcha() {
-        val result = SpecialtyExtractor.extract(
+        val kyotoResult = SpecialtyExtractor.extract(
             placeName = "Kyoto",
             summaryText = "Historic tea houses serving ceremonial matcha tea.",
             poiCuisines = listOf("matcha;japanese")
         )
-        assertEquals(SpecialtyType.TEA_COFFEE, result.type)
-        assertEquals("Matcha & Tea Ritual", result.label)
+        assertEquals(SpecialtyType.TEA_COFFEE, kyotoResult.type)
+        assertEquals("Matcha & Shrines", kyotoResult.label)
+
+        val teaTownResult = SpecialtyExtractor.extract(
+            placeName = "Nishio",
+            summaryText = "Historic tea houses serving ceremonial matcha tea.",
+            poiCuisines = listOf("matcha;japanese")
+        )
+        assertEquals(SpecialtyType.TEA_COFFEE, teaTownResult.type)
+        assertEquals("Matcha & Tea Ritual", teaTownResult.label)
     }
 
     @Test
@@ -48,11 +56,49 @@ class SpecialtyExtractorTest {
     }
 
     @Test
-    fun extract_fallsBackToCompass() {
+    fun extract_identifiesMahalaxmiTemple() {
+        val result = SpecialtyExtractor.extract(
+            placeName = "Mahalaxmi Temple",
+            summaryText = "",
+            region = "Kolhapur",
+            country = "India"
+        )
+        assertEquals(SpecialtyType.TEMPLE, result.type)
+        assertEquals("Ambabai Sacred Temple", result.label)
+    }
+
+    @Test
+    fun extract_identifiesManaliMountainValley() {
+        val result = SpecialtyExtractor.extract(
+            placeName = "Manali",
+            summaryText = "",
+            region = "Himachal Pradesh",
+            country = "India"
+        )
+        assertEquals(SpecialtyType.MOUNTAIN, result.type)
+        assertEquals("Himalayan Snow Valley", result.label)
+    }
+
+    @Test
+    fun extract_identifiesSingaporeSkyline() {
+        val result = SpecialtyExtractor.extract(
+            placeName = "Singapore",
+            summaryText = "",
+            country = "Singapore"
+        )
+        assertEquals(SpecialtyType.CITY_SKYLINE, result.type)
+        assertEquals("Garden City Skyline", result.label)
+    }
+
+    @Test
+    fun extract_fallsBackToContextualNonExplorerLabel() {
         val result = SpecialtyExtractor.extract(
             placeName = "Nowhere",
-            summaryText = "A quiet town with pleasant avenues."
+            summaryText = "A quiet town with pleasant avenues.",
+            region = "Oaxaca",
+            country = "Mexico"
         )
         assertEquals(SpecialtyType.COMPASS, result.type)
+        assertEquals("Oaxaca Arrival", result.label)
     }
 }

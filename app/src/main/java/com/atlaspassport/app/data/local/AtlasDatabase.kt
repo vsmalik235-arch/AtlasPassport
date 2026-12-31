@@ -22,7 +22,7 @@ import com.atlaspassport.app.data.local.entity.TravelPlaceEntity
         PassportStampEntity::class,
         CachedRouteEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

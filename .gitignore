@@ -27,5 +27,6 @@ captures/
 .DS_Store
 Thumbs.db
 
-# Ignore auto-attached clone folder
+# Ignore auto-attached clone folder and staged uploads
 vsmalik235-arch/
+upload/

@@ -168,7 +168,9 @@ class PlaceRepository @Inject constructor(
             placeName = existing.name,
             summaryText = existing.guidelinesSummary,
             poiCuisines = poiCuisines,
-            customOverride = customSpecialty
+            customOverride = customSpecialty,
+            region = existing.region,
+            country = existing.country
         )
         placeDao.updateCustomSpecialty(placeId, customSpecialty.trim(), result.type)
         return placeDao.getById(placeId)
@@ -189,7 +191,9 @@ class PlaceRepository @Inject constructor(
         val specialty = SpecialtyExtractor.extract(
             placeName = place.name,
             summaryText = fetched.summary,
-            poiCuisines = poiCuisines
+            poiCuisines = poiCuisines,
+            region = place.region,
+            country = place.country
         )
 
         placeDao.updateGuidelines(

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Modern city skyline (Singapore / Shanghai / Tokyo / Mumbai) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6,38h36 M9,38V24h6v14 M17,38V14h7v24 M20.5,14V8 M27,38V19h6v19 M35,38V26h4v12" />
+    <!-- Curved observation bridge / crown -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M15,18c3,-2 16,-2 20,0 M11,29h2 M19,20h3 M19,25h3 M19,30h3 M29,24h2 M29,29h2" />
+    <!-- Water reflection shimmer -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M12,41.5h10 M26,41.5h10" />
+</vector>

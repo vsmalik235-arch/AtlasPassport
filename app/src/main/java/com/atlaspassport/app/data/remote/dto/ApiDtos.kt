@@ -90,7 +90,34 @@ data class WikipediaSummaryDto(
     val title: String = "",
     val description: String? = null,
     val extract: String = "",
+    val thumbnail: WikipediaThumbnailDto? = null,
     @SerialName("content_urls") val contentUrls: WikipediaContentUrlsDto? = null
+)
+
+@Serializable
+data class WikipediaThumbnailDto(
+    val source: String = "",
+    val width: Int = 0,
+    val height: Int = 0
+)
+
+@Serializable
+data class WikipediaPageImagesResponseDto(
+    val query: WikipediaPageImagesQueryDto? = null
+)
+
+@Serializable
+data class WikipediaPageImagesQueryDto(
+    val pages: Map<String, WikipediaPageImageItemDto> = emptyMap()
+)
+
+@Serializable
+data class WikipediaPageImageItemDto(
+    val pageid: Long = 0L,
+    val index: Int = 999,
+    val title: String = "",
+    val extract: String? = null,
+    val thumbnail: WikipediaThumbnailDto? = null
 )
 
 @Serializable

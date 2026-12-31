@@ -27,6 +27,7 @@ class StampRepository @Inject constructor(
     suspend fun unlockStampForPlace(
         placeId: String,
         source: UnlockSource,
+        photoPath: String? = null,
         bitmapPathProvider: (suspend (PassportStampEntity) -> String?)? = null
     ): PassportStampEntity? {
         val place = placeDao.getById(placeId) ?: return null
@@ -35,11 +36,13 @@ class StampRepository @Inject constructor(
 
         placeDao.updateStatus(placeId, PlaceStatus.VISITED, now)
 
-        val generated = existing ?: StampDesignFactory.createStampForPlace(
-            place = place,
-            unlockedVia = source,
-            unlockedAtEpochMs = now
-        )
+        val generated = existing?.copy(photoPath = photoPath ?: existing.photoPath)
+            ?: StampDesignFactory.createStampForPlace(
+                place = place,
+                unlockedVia = source,
+                unlockedAtEpochMs = now,
+                photoPath = photoPath
+            )
         val savedPath = bitmapPathProvider?.invoke(generated) ?: generated.stampBitmapPath
         val finalStamp = generated.copy(stampBitmapPath = savedPath)
         stampDao.upsert(finalStamp)
@@ -61,6 +64,7 @@ class StampRepository @Inject constructor(
 
     suspend fun regenerateStampForPlace(
         placeId: String,
+        photoPath: String? = null,
         bitmapPathProvider: (suspend (PassportStampEntity) -> String?)? = null
     ): PassportStampEntity? {
         val place = placeDao.getById(placeId) ?: return null
@@ -70,7 +74,8 @@ class StampRepository @Inject constructor(
             place = place,
             unlockedVia = existing?.unlockedVia ?: UnlockSource.MANUAL,
             unlockedAtEpochMs = unlockedAt,
-            existingStampId = existing?.id
+            existingStampId = existing?.id,
+            photoPath = photoPath ?: existing?.photoPath
         )
         val savedPath = bitmapPathProvider?.invoke(updated) ?: updated.stampBitmapPath
         val finalStamp = updated.copy(stampBitmapPath = savedPath)

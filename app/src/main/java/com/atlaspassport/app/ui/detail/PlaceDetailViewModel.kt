@@ -21,6 +21,7 @@ import com.atlaspassport.app.domain.model.PlaceStatus
 import com.atlaspassport.app.domain.model.PoiCategory
 import com.atlaspassport.app.domain.model.UnlockSource
 import com.atlaspassport.app.ui.stamp.StampBitmapExporter
+import com.atlaspassport.app.ui.stamp.StampPhotoFetcher
 import com.atlaspassport.app.workers.WorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,7 @@ class PlaceDetailViewModel @Inject constructor(
     private val routeRepository: RouteRepository,
     private val photoStorageManager: PhotoStorageManager,
     private val stampBitmapExporter: StampBitmapExporter,
+    private val stampPhotoFetcher: StampPhotoFetcher,
     private val workScheduler: WorkScheduler,
     networkMonitor: NetworkMonitor
 ) : ViewModel() {
@@ -107,9 +109,11 @@ class PlaceDetailViewModel @Inject constructor(
                 placeRepository.updateStatus(placeId, PlaceStatus.PLANNED, null)
                 feedbackMessage.value = "Marked ${current.name} as Planned"
             } else {
+                val photoMatch = stampPhotoFetcher.findOrFetchPhoto(current, preferUserPhoto = true)
                 val stamp = stampRepository.unlockStampForPlace(
                     placeId = placeId,
                     source = UnlockSource.MANUAL,
+                    photoPath = photoMatch.localPhotoPath,
                     bitmapPathProvider = { s -> stampBitmapExporter.exportAndSave(s) }
                 )
                 feedbackMessage.value = stamp?.let {

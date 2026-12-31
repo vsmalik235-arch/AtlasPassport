@@ -50,4 +50,32 @@ class StampDesignFactoryTest {
         assertEquals(SpecialtyType.CULINARY, stamp.specialtyType)
         assertEquals("ic_stamp_culinary", stamp.emblemResName)
     }
+
+    @Test
+    fun createStampForPlace_upgradesStaleExplorerStampAndPreservesPhoto() {
+        val legacyPlace = TravelPlaceEntity(
+            id = "place-mahalaxmi",
+            name = "Mahalaxmi Temple",
+            region = "Kolhapur",
+            country = "India",
+            latitude = 16.6948,
+            longitude = 74.2229,
+            detectedSpecialty = "Mahalaxmi Temple Explorer",
+            specialtyType = SpecialtyType.COMPASS
+        )
+
+        val stamp = StampDesignFactory.createStampForPlace(
+            place = legacyPlace,
+            unlockedVia = UnlockSource.MANUAL,
+            unlockedAtEpochMs = 1_700_000_000_000L,
+            existingStampId = "stamp-legacy",
+            photoPath = "/files/stamp_photos/mahalaxmi.jpg"
+        )
+
+        assertEquals("stamp-legacy", stamp.id)
+        assertEquals(SpecialtyType.TEMPLE, stamp.specialtyType)
+        assertEquals("Ambabai Sacred Temple", stamp.specialtyLabel)
+        assertEquals("ic_stamp_temple", stamp.emblemResName)
+        assertEquals("/files/stamp_photos/mahalaxmi.jpg", stamp.photoPath)
+    }
 }

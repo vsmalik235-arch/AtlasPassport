@@ -1,5 +1,9 @@
 package com.atlaspassport.app.ui.passport
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,13 +18,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
@@ -28,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -219,8 +227,11 @@ fun PassportScreen(
     state.selectedStamp?.let { stamp ->
         StampInspectorDialog(
             stamp = stamp,
+            isFetchingPhoto = state.isFetchingPhoto,
             onDismiss = { viewModel.selectStamp(null) },
             onSaveSpecialty = { newSpecialty -> viewModel.updateStampSpecialty(stamp.placeId, newSpecialty) },
+            onFetchLandmarkPhoto = { viewModel.fetchLandmarkPhoto(stamp.placeId) },
+            onPickCustomPhoto = { uri -> viewModel.setCustomStampPhoto(stamp.placeId, uri) },
             onOpenPlace = {
                 viewModel.selectStamp(null)
                 onOpenPlaceDetail(stamp.placeId)
@@ -347,11 +358,19 @@ private fun PlannedSilhouetteTile(
 @Composable
 private fun StampInspectorDialog(
     stamp: PassportStampEntity,
+    isFetchingPhoto: Boolean,
     onDismiss: () -> Unit,
     onSaveSpecialty: (String) -> Unit,
+    onFetchLandmarkPhoto: () -> Unit,
+    onPickCustomPhoto: (Uri) -> Unit,
     onOpenPlace: () -> Unit
 ) {
     var editingSpecialty by remember(stamp.id) { mutableStateOf(stamp.specialtyLabel) }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onPickCustomPhoto(uri)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -369,12 +388,62 @@ private fun StampInspectorDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PassportStampCanvas(stamp = stamp, size = 196.dp)
+                PassportStampCanvas(stamp = stamp, size = 212.dp)
                 Text(
                     text = "${stamp.arrivalDateText} · ${stamp.unlockedVia.label}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (isFetchingPhoto) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onFetchLandmarkPhoto,
+                        enabled = !isFetchingPhoto,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "Landmark Photo",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        enabled = !isFetchingPhoto,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.PhotoLibrary,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "My Photo",
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = editingSpecialty,
                     onValueChange = { editingSpecialty = it },
@@ -384,7 +453,7 @@ private fun StampInspectorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "Tip: Try words like matcha, alpine, temple, coastal, ramen, bazaar, or safari to switch the vector emblem & ink!",
+                    text = "Tip: Use Landmark Photo for a real photo of this place, pick My Photo, or try keywords like temple, skyline, alpine, matcha, coastal, or bazaar!",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -393,7 +462,7 @@ private fun StampInspectorDialog(
         confirmButton = {
             Button(
                 onClick = { onSaveSpecialty(editingSpecialty) },
-                enabled = editingSpecialty.isNotBlank()
+                enabled = editingSpecialty.isNotBlank() && !isFetchingPhoto
             ) {
                 Text("Regenerate")
             }

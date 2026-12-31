@@ -4,6 +4,7 @@ import com.atlaspassport.app.data.remote.dto.NominatimResultDto
 import com.atlaspassport.app.data.remote.dto.OsrmRouteResponseDto
 import com.atlaspassport.app.data.remote.dto.OverpassResponseDto
 import com.atlaspassport.app.data.remote.dto.PhotonResponseDto
+import com.atlaspassport.app.data.remote.dto.WikipediaPageImagesResponseDto
 import com.atlaspassport.app.data.remote.dto.WikipediaSummaryDto
 import com.atlaspassport.app.data.remote.dto.WikivoyageQueryResponseDto
 import retrofit2.http.Field
@@ -61,6 +62,35 @@ interface WikipediaApi {
     suspend fun fetchSummary(
         @Path("title") title: String
     ): WikipediaSummaryDto
+
+    @GET("w/api.php")
+    suspend fun searchPageImages(
+        @Query("action") action: String = "query",
+        @Query("generator") generator: String = "search",
+        @Query("gsrsearch") query: String,
+        @Query("gsrlimit") limit: Int = 6,
+        @Query("prop") prop: String = "pageimages|extracts",
+        @Query("pithumbsize") thumbSize: Int = 512,
+        @Query("exintro") exIntro: Int = 1,
+        @Query("explaintext") exPlainText: Int = 1,
+        @Query("exsentences") exSentences: Int = 2,
+        @Query("format") format: String = "json"
+    ): WikipediaPageImagesResponseDto
+
+    @GET("w/api.php")
+    suspend fun geoSearchPageImages(
+        @Query("action") action: String = "query",
+        @Query("generator") generator: String = "geosearch",
+        @Query("ggscoord") coord: String,
+        @Query("ggsradius") radiusMeters: Int = 6000,
+        @Query("ggslimit") limit: Int = 6,
+        @Query("prop") prop: String = "pageimages|extracts",
+        @Query("pithumbsize") thumbSize: Int = 512,
+        @Query("exintro") exIntro: Int = 1,
+        @Query("explaintext") exPlainText: Int = 1,
+        @Query("exsentences") exSentences: Int = 2,
+        @Query("format") format: String = "json"
+    ): WikipediaPageImagesResponseDto
 }
 
 interface OsrmApi {
