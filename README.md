@@ -56,3 +56,10 @@ Requires JDK 17+ and Android SDK 35 (`minSdk = 26`, `targetSdk = 35`).
 ```
 
 The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## License
+
+Released into the public domain under [The Unlicense](LICENSE).
+
