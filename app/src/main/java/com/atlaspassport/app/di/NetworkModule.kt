@@ -1,6 +1,5 @@
 package com.atlaspassport.app.di
 
-import com.atlaspassport.app.BuildConfig
 import com.atlaspassport.app.data.remote.UserAgentInterceptor
 import com.atlaspassport.app.data.remote.api.NominatimApi
 import com.atlaspassport.app.data.remote.api.OsrmApi
@@ -37,8 +36,8 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
-            else HttpLoggingInterceptor.Level.NONE
+            // Never log full URLs or query strings (they can contain GPS coordinates).
+            level = HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
             .addInterceptor(UserAgentInterceptor())

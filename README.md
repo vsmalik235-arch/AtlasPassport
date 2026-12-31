@@ -59,6 +59,15 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
+## Security & Privacy
+
+- Zero developer servers, telemetry, analytics, or ad SDKs — nothing reports back to the repository author.
+- Foreground-only GPS (`ACCESS_BACKGROUND_LOCATION` is not declared or requested).
+- HTTPS-only with system CAs (`network_security_config.xml`), cloud backups disabled (`allowBackup="false"`), and HTTP URL logging disabled (`Level.NONE`).
+- See [SECURITY.md](SECURITY.md) for details.
+
+---
+
 ## License
 
 Released into the public domain under [The Unlicense](LICENSE).
