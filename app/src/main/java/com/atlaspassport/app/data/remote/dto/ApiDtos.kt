@@ -1,0 +1,118 @@
+package com.atlaspassport.app.data.remote.dto
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PhotonResponseDto(
+    val features: List<PhotonFeatureDto> = emptyList()
+)
+
+@Serializable
+data class PhotonFeatureDto(
+    val geometry: PhotonGeometryDto,
+    val properties: PhotonPropertiesDto
+)
+
+@Serializable
+data class PhotonGeometryDto(
+    val coordinates: List<Double> = emptyList()
+)
+
+@Serializable
+data class PhotonPropertiesDto(
+    val name: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val country: String? = null,
+    val county: String? = null
+)
+
+@Serializable
+data class NominatimResultDto(
+    val name: String? = null,
+    @SerialName("display_name") val displayName: String = "",
+    val lat: String = "0",
+    val lon: String = "0",
+    val address: NominatimAddressDto? = null
+)
+
+@Serializable
+data class NominatimAddressDto(
+    val city: String? = null,
+    val town: String? = null,
+    val village: String? = null,
+    val state: String? = null,
+    val country: String? = null
+)
+
+@Serializable
+data class OverpassResponseDto(
+    val elements: List<OverpassElementDto> = emptyList()
+)
+
+@Serializable
+data class OverpassElementDto(
+    val type: String = "node",
+    val id: Long = 0L,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val center: OverpassCenterDto? = null,
+    val tags: Map<String, String> = emptyMap()
+)
+
+@Serializable
+data class OverpassCenterDto(
+    val lat: Double,
+    val lon: Double
+)
+
+@Serializable
+data class WikivoyageQueryResponseDto(
+    val query: WikivoyageQueryDto? = null
+)
+
+@Serializable
+data class WikivoyageQueryDto(
+    val pages: Map<String, WikivoyagePageDto> = emptyMap()
+)
+
+@Serializable
+data class WikivoyagePageDto(
+    val pageid: Long? = null,
+    val title: String = "",
+    val extract: String? = null,
+    val fullurl: String? = null
+)
+
+@Serializable
+data class WikipediaSummaryDto(
+    val title: String = "",
+    val description: String? = null,
+    val extract: String = "",
+    @SerialName("content_urls") val contentUrls: WikipediaContentUrlsDto? = null
+)
+
+@Serializable
+data class WikipediaContentUrlsDto(
+    val mobile: WikipediaPageUrlDto? = null,
+    val desktop: WikipediaPageUrlDto? = null
+)
+
+@Serializable
+data class WikipediaPageUrlDto(
+    val page: String? = null
+)
+
+@Serializable
+data class OsrmRouteResponseDto(
+    val code: String = "",
+    val routes: List<OsrmRouteDto> = emptyList()
+)
+
+@Serializable
+data class OsrmRouteDto(
+    val distance: Double = 0.0,
+    val duration: Double = 0.0,
+    val geometry: String = ""
+)

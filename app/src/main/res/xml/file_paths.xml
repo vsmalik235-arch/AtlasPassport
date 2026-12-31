@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path
+        name="travel_photos"
+        path="travel_photos/" />
+    <files-path
+        name="passport_stamps"
+        path="passport_stamps/" />
+    <cache-path
+        name="camera_captures"
+        path="camera_captures/" />
+</paths>

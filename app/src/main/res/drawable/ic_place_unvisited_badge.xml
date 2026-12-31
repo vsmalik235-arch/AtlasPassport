@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Subtle shadow -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M24,6a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z" />
+    <!-- Ink navy compass seal -->
+    <path
+        android:fillColor="#1B2A41"
+        android:strokeColor="#F7F3EA"
+        android:strokeWidth="2.4"
+        android:pathData="M24,5a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z" />
+    <!-- Inner parchment compass circle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C89B3C"
+        android:strokeWidth="1.4"
+        android:pathData="M24,10a13,13 0 1,0 0,26a13,13 0 1,0 0,-26z" />
+    <!-- Compass diamond -->
+    <path
+        android:fillColor="#C45C3E"
+        android:pathData="M24,12.5 L28.5,23 L24,20.5 L19.5,23 Z" />
+    <path
+        android:fillColor="#F7F3EA"
+        android:pathData="M24,33.5 L28.5,23 L24,25.5 L19.5,23 Z" />
+    <path
+        android:fillColor="#C89B3C"
+        android:pathData="M24,21a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z" />
+</vector>

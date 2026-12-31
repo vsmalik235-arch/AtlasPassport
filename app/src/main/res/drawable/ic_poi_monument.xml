@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M20,4a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <path
+        android:fillColor="#7C3AED"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M20,3a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <!-- Classical monument columns & pediment -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20,10.5L11.5,15.5h17L20,10.5z M13,17h2.4v7.5H13z M18.8,17h2.4v7.5h-2.4z M24.6,17H27v7.5h-2.4z M11,25.5h18v2.2H11z" />
+</vector>

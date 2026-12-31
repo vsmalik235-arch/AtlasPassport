@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Steaming tea/coffee cup -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11,20h20v8c0,5 -4,8 -10,8s-10,-3 -10,-8V20z M31,22h3c2.5,0 4.5,2 4.5,4.5S36.5,31 34,31h-3 M9,38h24" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M16,15c0,-2 2,-2.5 2,-4.5 M21,15c0,-2 2,-2.5 2,-4.5 M26,15c0,-2 2,-2.5 2,-4.5" />
+</vector>

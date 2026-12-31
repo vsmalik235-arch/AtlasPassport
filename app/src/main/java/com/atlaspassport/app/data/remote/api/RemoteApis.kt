@@ -1,0 +1,72 @@
+package com.atlaspassport.app.data.remote.api
+
+import com.atlaspassport.app.data.remote.dto.NominatimResultDto
+import com.atlaspassport.app.data.remote.dto.OsrmRouteResponseDto
+import com.atlaspassport.app.data.remote.dto.OverpassResponseDto
+import com.atlaspassport.app.data.remote.dto.PhotonResponseDto
+import com.atlaspassport.app.data.remote.dto.WikipediaSummaryDto
+import com.atlaspassport.app.data.remote.dto.WikivoyageQueryResponseDto
+import retrofit2.http.Field
+import retrofit2.http.FormUrlEncoded
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface PhotonApi {
+    @GET("api/")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("limit") limit: Int = 10,
+        @Query("lang") lang: String = "en"
+    ): PhotonResponseDto
+}
+
+interface NominatimApi {
+    @GET("search")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("format") format: String = "json",
+        @Query("addressdetails") addressDetails: Int = 1,
+        @Query("limit") limit: Int = 10
+    ): List<NominatimResultDto>
+}
+
+interface OverpassApi {
+    @FormUrlEncoded
+    @POST("api/interpreter")
+    suspend fun queryPois(
+        @Field("data") query: String
+    ): OverpassResponseDto
+}
+
+interface WikivoyageApi {
+    @GET("w/api.php")
+    suspend fun fetchGuide(
+        @Query("action") action: String = "query",
+        @Query("prop") prop: String = "extracts|info",
+        @Query("exintro") exIntro: Int = 1,
+        @Query("explaintext") exPlainText: Int = 1,
+        @Query("inprop") inProp: String = "url",
+        @Query("redirects") redirects: Int = 1,
+        @Query("format") format: String = "json",
+        @Query("titles") titles: String
+    ): WikivoyageQueryResponseDto
+}
+
+interface WikipediaApi {
+    @GET("api/rest_v1/page/summary/{title}")
+    suspend fun fetchSummary(
+        @Path("title") title: String
+    ): WikipediaSummaryDto
+}
+
+interface OsrmApi {
+    @GET("route/v1/{profile}/{coordinates}")
+    suspend fun route(
+        @Path("profile") profile: String,
+        @Path("coordinates", encoded = true) coordinates: String,
+        @Query("overview") overview: String = "full",
+        @Query("geometries") geometries: String = "polyline"
+    ): OsrmRouteResponseDto
+}

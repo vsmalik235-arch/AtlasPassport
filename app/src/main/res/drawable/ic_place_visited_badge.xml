@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Scalloped-inspired outer shadow -->
+    <path
+        android:fillColor="#38000000"
+        android:pathData="M24,5a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z" />
+    <!-- Wax seal ring in botanical sage -->
+    <path
+        android:fillColor="#2E6F5E"
+        android:strokeColor="#F7F3EA"
+        android:strokeWidth="2.5"
+        android:pathData="M24,4a19,19 0 1,0 0,38a19,19 0 1,0 0,-38z" />
+    <!-- Inner passport gold dashed-feel double ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C89B3C"
+        android:strokeWidth="1.6"
+        android:pathData="M24,8.5a14.5,14.5 0 1,0 0,29a14.5,14.5 0 1,0 0,-29z" />
+    <!-- Top star glint -->
+    <path
+        android:fillColor="#F6E6BE"
+        android:pathData="M24,10.5l0.9,2.1l2.2,0.2l-1.7,1.4l0.5,2.2L24,15.2l-1.9,1.2l0.5,-2.2l-1.7,-1.4l2.2,-0.2z" />
+    <!-- Bold custom checkmark -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M15.5,24.5 L21.2,30.2 L33,18.2" />
+</vector>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M20,4a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <path
+        android:fillColor="#15803D"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M20,3a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <!-- Timber alpine cabin / lodge -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20,10.5L10.5,19h2.5v8.5h14V19h2.5L20,10.5z" />
+    <path
+        android:fillColor="#15803D"
+        android:pathData="M18,21h4v6.5h-4z M15.5,16.5h9v1.5h-9z" />
+</vector>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Ceramic amphora / artisan vase -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M18,10h12 M20,10v5c-4,2 -7,6.5 -7,11.5C13,33 17.5,38 24,38s11,-5 11,-11.5c0,-5 -3,-9.5 -7,-11.5v-5" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M16,17c-3,0.5 -5,3 -5,6s2,5 4,5.5 M32,17c3,0.5 5,3 5,6s-2,5 -4,5.5 M15,27h18" />
+    <path
+        android:fillColor="#1B2A41"
+        android:pathData="M24,20l2,2.5l-2,2.5l-2,-2.5z" />
+</vector>

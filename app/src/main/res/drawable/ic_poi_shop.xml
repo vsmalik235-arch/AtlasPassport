@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <!-- Shadow ring -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M20,4a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <!-- Outer badge -->
+    <path
+        android:fillColor="#D97706"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M20,3a16,16 0 1,0 0,32a16,16 0 1,0 0,-32z" />
+    <!-- Shopping bag icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13,15h14l-1.2,11.5c-0.1,0.8 -0.8,1.5 -1.6,1.5h-8.4c-0.8,0 -1.5,-0.7 -1.6,-1.5L13,15z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M16,15v-2.2c0,-2.1 1.8,-3.8 4,-3.8s4,1.7 4,3.8V15" />
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M17.5,20h5v1.6h-5z" />
+</vector>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Pine forest & botanical leaf -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2A41"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24,8L14,22h5L11,32h26l-8,-10h5L24,8z M24,32v7 M15,39h18" />
+    <path
+        android:fillColor="#1B2A41"
+        android:pathData="M36,12c2.5,1 4,3.5 3,6.5c-2.5,-0.5 -4.5,-2.5 -3,-6.5z" />
+</vector>

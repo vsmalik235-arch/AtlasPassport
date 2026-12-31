@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AtlasPassport</string>
+    <string name="channel_download_name">Offline Area Packs</string>
+    <string name="channel_download_desc">Progress notifications while downloading offline map tiles, POIs, and travel guides.</string>
+    <string name="channel_stamp_name">Passport Stamps</string>
+    <string name="channel_stamp_desc">Alerts when arriving at a destination unlocks a new local-specialty passport stamp.</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_trips">Trips</string>
+    <string name="nav_timeline">Timeline</string>
+    <string name="nav_passport">Passport</string>
+</resources>
