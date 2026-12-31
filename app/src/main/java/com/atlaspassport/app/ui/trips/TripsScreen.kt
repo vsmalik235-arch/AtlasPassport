@@ -1,6 +1,7 @@
 package com.atlaspassport.app.ui.trips
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FlightTakeoff
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +54,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +71,7 @@ import com.atlaspassport.app.domain.model.PlaceStatus
 import com.atlaspassport.app.ui.components.AnimatedPlaceSeal
 import com.atlaspassport.app.ui.components.EmptyStateCard
 import com.atlaspassport.app.ui.components.NetworkStatusPill
+import com.atlaspassport.app.ui.security.AtlasShieldSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +82,7 @@ fun TripsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showAddSheet by remember { mutableStateOf(false) }
+    var showShieldSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.feedbackMessage) {
         state.feedbackMessage?.let {
@@ -87,6 +94,8 @@ fun TripsScreen(
     val currentPlaces = state.places.filter { it.status == PlaceStatus.CURRENT_TRAVEL }
     val plannedPlaces = state.places.filter { it.status == PlaceStatus.PLANNED }
     val visitedPlaces = state.places.filter { it.status == PlaceStatus.VISITED }
+    val countryCount = state.places.mapNotNull { it.country.takeIf(String::isNotBlank) }.distinct().size
+    val offlineReadyCount = state.places.count { it.offlinePackStatus == OfflinePackStatus.READY }
 
     Scaffold(
         topBar = {
@@ -98,6 +107,13 @@ fun TripsScreen(
                     )
                 },
                 actions = {
+                    IconButton(onClick = { showShieldSheet = true }) {
+                        Icon(
+                            Icons.Rounded.Security,
+                            contentDescription = "Atlas Shield Security",
+                            tint = PassportGold
+                        )
+                    }
                     NetworkStatusPill(
                         isOnline = state.isOnline,
                         pendingCount = state.places.count { it.syncPending },
@@ -127,6 +143,38 @@ fun TripsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Aesthetic Global Journey summary card
+            item(key = "world_stats_hero") {
+                val gradient = Brush.linearGradient(
+                    colors = listOf(Color(0xFF0E1F36), Color(0xFF16354E), Color(0xFF1E4D5A))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(gradient)
+                        .border(1.dp, PassportGold.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                        .padding(18.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "WORLD ATLAS · GLOBAL OFFLINE READY",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = PassportGold
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            TripHeroMetric("$countryCount", "Countries")
+                            TripHeroMetric("${state.places.size}", "Destinations")
+                            TripHeroMetric("$offlineReadyCount", "Offline Packs")
+                            TripHeroMetric("${visitedPlaces.size}", "Visited")
+                        }
+                    }
+                }
+            }
+
             if (state.places.isEmpty()) {
                 item {
                     EmptyStateCard(
@@ -202,6 +250,26 @@ fun TripsScreen(
                 }
             )
         }
+    }
+
+    if (showShieldSheet) {
+        AtlasShieldSheet(onDismiss = { showShieldSheet = false })
+    }
+}
+
+@Composable
+private fun TripHeroMetric(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = Color.White
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.74f)
+        )
     }
 }
 

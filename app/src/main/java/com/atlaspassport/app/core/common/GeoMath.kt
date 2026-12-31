@@ -69,6 +69,47 @@ object GeoMath {
     }
 
     /**
+     * Generates smooth spherical great-circle arc points between two global coordinates.
+     */
+    fun greatCircleArc(
+        origin: GeoPoint,
+        destination: GeoPoint,
+        segments: Int = 24
+    ): List<GeoPoint> {
+        val lat1 = Math.toRadians(origin.latitude)
+        val lon1 = Math.toRadians(origin.longitude)
+        val lat2 = Math.toRadians(destination.latitude)
+        val lon2 = Math.toRadians(destination.longitude)
+
+        val x1 = cos(lat1) * cos(lon1)
+        val y1 = cos(lat1) * sin(lon1)
+        val z1 = sin(lat1)
+
+        val x2 = cos(lat2) * cos(lon2)
+        val y2 = cos(lat2) * sin(lon2)
+        val z2 = sin(lat2)
+
+        val dot = (x1 * x2 + y1 * y2 + z1 * z2).coerceIn(-1.0, 1.0)
+        val omega = kotlin.math.acos(dot)
+        if (omega < 1e-6) return listOf(origin, destination)
+
+        val sinOmega = sin(omega)
+        val safeSegments = segments.coerceAtLeast(2)
+        return (0..safeSegments).map { i ->
+            val t = i.toDouble() / safeSegments
+            val w1 = sin((1.0 - t) * omega) / sinOmega
+            val w2 = sin(t * omega) / sinOmega
+            val x = w1 * x1 + w2 * x2
+            val y = w1 * y1 + w2 * y2
+            val z = w1 * z1 + w2 * z2
+            GeoPoint(
+                latitude = Math.toDegrees(atan2(z, sqrt(x * x + y * y))),
+                longitude = Math.toDegrees(atan2(y, x))
+            )
+        }
+    }
+
+    /**
      * Estimates travel duration in seconds for fallback straight-line routes.
      */
     fun estimateDurationSeconds(distanceMeters: Double, profile: String): Double {

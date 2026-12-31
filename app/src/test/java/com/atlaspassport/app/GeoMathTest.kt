@@ -44,4 +44,17 @@ class GeoMathTest {
         assertEquals(43.252, points[2].latitude, 0.001)
         assertEquals(-126.453, points[2].longitude, 0.001)
     }
+
+    @Test
+    fun greatCircleArc_indiaToSingapore_interpolatesSmoothly() {
+        val india = GeoPoint(28.6139, 77.2090) // New Delhi
+        val singapore = GeoPoint(1.3521, 103.8198)
+        val arc = GeoMath.greatCircleArc(india, singapore, segments = 16)
+        assertEquals(17, arc.size)
+        assertEquals(india.latitude, arc.first().latitude, 0.001)
+        assertEquals(singapore.latitude, arc.last().latitude, 0.001)
+        val midpoint = arc[8]
+        assertTrue("Expected mid latitude between 10 and 20, got ${midpoint.latitude}", midpoint.latitude in 10.0..20.0)
+        assertTrue("Expected mid longitude between 85 and 98, got ${midpoint.longitude}", midpoint.longitude in 85.0..98.0)
+    }
 }

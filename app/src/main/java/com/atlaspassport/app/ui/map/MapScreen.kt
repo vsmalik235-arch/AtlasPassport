@@ -29,6 +29,8 @@ import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -39,11 +41,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,16 +61,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.atlaspassport.app.core.common.DateFormatters
+import com.atlaspassport.app.core.common.GeoMath
 import com.atlaspassport.app.core.ui.theme.BotanicalSage
 import com.atlaspassport.app.core.ui.theme.CompassTerracotta
+import com.atlaspassport.app.core.ui.theme.PassportGold
 import com.atlaspassport.app.data.local.entity.LocalPoiEntity
 import com.atlaspassport.app.data.local.entity.TravelPlaceEntity
+import com.atlaspassport.app.domain.model.GeoPoint
 import com.atlaspassport.app.domain.model.OfflinePackStatus
 import com.atlaspassport.app.domain.model.PlaceStatus
 import com.atlaspassport.app.domain.model.PoiCategory
 import com.atlaspassport.app.ui.components.AnimatedPlaceSeal
 import com.atlaspassport.app.ui.components.NetworkStatusPill
 import com.atlaspassport.app.ui.components.VectorBitmapHelper
+import com.atlaspassport.app.ui.security.AtlasShieldSheet
 import org.maplibre.android.geometry.LatLng
 
 @Composable
@@ -82,22 +90,57 @@ fun MapScreen(
 
     var userLocation by remember { mutableStateOf<LatLng?>(null) }
     var hasCenteredOnUser by remember { mutableStateOf(false) }
-    var cameraMoveTrigger by remember { mutableStateOf(0) }
+    var cameraMoveTrigger by remember { mutableIntStateOf(0) }
+    var worldViewTrigger by remember { mutableIntStateOf(0) }
+    var showShieldSheet by remember { mutableStateOf(false) }
     var cameraTarget by remember {
         mutableStateOf(
-            currentTravel?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(35.0116, 135.7681)
+            currentTravel?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(22.5937, 78.9629)
         )
     }
     var cameraZoom by remember { mutableDoubleStateOf(11.5) }
+
+    // Smooth curved great-circle journey arcs connecting saved destinations globally
+    val worldArcs = remember(state.places, userLocation) {
+        val ordered = state.places.sortedBy { it.createdAtEpochMs }
+        val arcs = mutableListOf<List<GeoPoint>>()
+        for (i in 0 until ordered.size - 1) {
+            arcs.add(
+                GeoMath.greatCircleArc(
+                    origin = GeoPoint(ordered[i].latitude, ordered[i].longitude),
+                    destination = GeoPoint(ordered[i + 1].latitude, ordered[i + 1].longitude),
+                    segments = 24
+                )
+            )
+        }
+        val live = userLocation
+        if (live != null && currentTravel != null) {
+            val distMeters = GeoMath.haversineDistanceMeters(
+                live.latitude, live.longitude, currentTravel.latitude, currentTravel.longitude
+            )
+            if (distMeters > 5_000.0) {
+                arcs.add(
+                    GeoMath.greatCircleArc(
+                        origin = GeoPoint(live.latitude, live.longitude),
+                        destination = GeoPoint(currentTravel.latitude, currentTravel.longitude),
+                        segments = 24
+                    )
+                )
+            }
+        }
+        arcs
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         MapLibreComposable(
             places = state.places,
             pois = state.visiblePois,
             routePoints = state.routePoints,
+            worldArcs = worldArcs,
             cameraTarget = cameraTarget,
             cameraZoom = cameraZoom,
             cameraMoveTrigger = cameraMoveTrigger,
+            worldViewTrigger = worldViewTrigger,
             hasLocationPermission = hasLocationPermission,
             onUserLocationChanged = { latLng ->
                 userLocation = latLng
@@ -115,7 +158,7 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Top overlay: status pill + destination quick chips + 6-category POI filters
+        // Top overlay: live pill + Shield button + network pill + 6-category POI filters
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -148,10 +191,30 @@ fun MapScreen(
                     )
                 }
 
-                NetworkStatusPill(
-                    isOnline = state.isOnline,
-                    pendingCount = state.pendingSyncCount
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        onClick = { showShieldSheet = true },
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                        shadowElevation = 3.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = "Atlas Shield Security",
+                            tint = PassportGold,
+                            modifier = Modifier
+                                .padding(7.dp)
+                                .size(18.dp)
+                        )
+                    }
+                    NetworkStatusPill(
+                        isOnline = state.isOnline,
+                        pendingCount = state.pendingSyncCount
+                    )
+                }
             }
 
             // 6 Toggleable POI Category Filter Chips
@@ -271,31 +334,44 @@ fun MapScreen(
             }
         }
 
-        // Recenter FAB — prioritizes live foreground location, requesting permission if needed
-        FloatingActionButton(
-            onClick = {
-                val live = userLocation
-                when {
-                    live != null -> {
-                        cameraTarget = live
-                        cameraZoom = 14.5
-                        cameraMoveTrigger++
-                    }
-                    !hasLocationPermission -> onRequestLocationPermission()
-                    currentTravel != null -> {
-                        cameraTarget = LatLng(currentTravel.latitude, currentTravel.longitude)
-                        cameraZoom = 12.2
-                        cameraMoveTrigger++
-                    }
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary,
+        // Stacked aesthetic map controls: World View (Globe) + Foreground Live GPS
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = if (state.selectedPlace != null || state.selectedPoi != null) 210.dp else 18.dp)
+                .padding(end = 16.dp, bottom = if (state.selectedPlace != null || state.selectedPoi != null) 212.dp else 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Rounded.MyLocation, contentDescription = "Center on my location")
+            SmallFloatingActionButton(
+                onClick = { worldViewTrigger++ },
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = PassportGold
+            ) {
+                Icon(Icons.Rounded.Public, contentDescription = "World map view")
+            }
+
+            FloatingActionButton(
+                onClick = {
+                    val live = userLocation
+                    when {
+                        live != null -> {
+                            cameraTarget = live
+                            cameraZoom = 14.5
+                            cameraMoveTrigger++
+                        }
+                        !hasLocationPermission -> onRequestLocationPermission()
+                        currentTravel != null -> {
+                            cameraTarget = LatLng(currentTravel.latitude, currentTravel.longitude)
+                            cameraZoom = 12.2
+                            cameraMoveTrigger++
+                        }
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White
+            ) {
+                Icon(Icons.Rounded.MyLocation, contentDescription = "Center on my location")
+            }
         }
 
         // Selected Place quick card
@@ -339,6 +415,10 @@ fun MapScreen(
                 )
             }
         }
+    }
+
+    if (showShieldSheet) {
+        AtlasShieldSheet(onDismiss = { showShieldSheet = false })
     }
 }
 

@@ -34,6 +34,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.modes.CameraMode
@@ -55,9 +56,11 @@ import org.maplibre.geojson.Point
 private const val SRC_PLACES = "atlas-places-source"
 private const val SRC_POIS = "atlas-pois-source"
 private const val SRC_ROUTE = "atlas-route-source"
+private const val SRC_WORLD_ARCS = "atlas-world-arcs-source"
 private const val LAYER_PLACES = "atlas-places-layer"
 private const val LAYER_POIS = "atlas-pois-layer"
 private const val LAYER_ROUTE = "atlas-route-layer"
+private const val LAYER_WORLD_ARCS = "atlas-world-arcs-layer"
 private const val ICON_VISITED = "place_visited"
 private const val ICON_UNVISITED = "place_unvisited"
 
@@ -66,9 +69,11 @@ fun MapLibreComposable(
     places: List<TravelPlaceEntity>,
     pois: List<LocalPoiEntity>,
     routePoints: List<GeoPoint>,
+    worldArcs: List<List<GeoPoint>>,
     cameraTarget: LatLng?,
     cameraZoom: Double,
     cameraMoveTrigger: Int = 0,
+    worldViewTrigger: Int = 0,
     hasLocationPermission: Boolean,
     onUserLocationChanged: (LatLng) -> Unit,
     onPlaceClick: (String) -> Unit,
@@ -225,6 +230,32 @@ fun MapLibreComposable(
         }
     }
 
+    LaunchedEffect(styleReady, worldArcs) {
+        val style = mapRef?.style ?: return@LaunchedEffect
+        if (!styleReady) return@LaunchedEffect
+        val source = style.getSourceAs<GeoJsonSource>(SRC_WORLD_ARCS) ?: return@LaunchedEffect
+        val features = worldArcs
+            .filter { it.size >= 2 }
+            .map { arc ->
+                Feature.fromGeometry(
+                    LineString.fromLngLats(arc.map { Point.fromLngLat(it.longitude, it.latitude) })
+                )
+            }
+        source.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
+    LaunchedEffect(mapRef, worldViewTrigger) {
+        if (worldViewTrigger == 0) return@LaunchedEffect
+        val map = mapRef ?: return@LaunchedEffect
+        if (places.size >= 2) {
+            val boundsBuilder = LatLngBounds.Builder()
+            places.forEach { boundsBuilder.include(LatLng(it.latitude, it.longitude)) }
+            map.animateCamera(CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), 120), 800)
+        } else {
+            map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(20.0, 88.0), 2.1), 800)
+        }
+    }
+
     LaunchedEffect(mapRef, cameraTarget, cameraZoom, cameraMoveTrigger) {
         val target = cameraTarget ?: return@LaunchedEffect
         mapRef?.animateCamera(CameraUpdateFactory.newLatLngZoom(target, cameraZoom), 650)
@@ -336,6 +367,18 @@ private fun registerMarkerImages(context: android.content.Context, style: Style)
 }
 
 private fun setupOverlayLayers(style: Style) {
+    style.addSource(GeoJsonSource(SRC_WORLD_ARCS))
+    style.addLayer(
+        LineLayer(LAYER_WORLD_ARCS, SRC_WORLD_ARCS).withProperties(
+            PropertyFactory.lineColor(AndroidColor.parseColor("#C89B3C")),
+            PropertyFactory.lineWidth(2.6f),
+            PropertyFactory.lineOpacity(0.82f),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            PropertyFactory.lineDasharray(arrayOf(2.4f, 1.8f))
+        )
+    )
+
     style.addSource(GeoJsonSource(SRC_ROUTE))
     style.addLayer(
         LineLayer(LAYER_ROUTE, SRC_ROUTE).withProperties(

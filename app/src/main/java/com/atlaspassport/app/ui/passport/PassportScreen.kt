@@ -21,11 +21,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +62,7 @@ import com.atlaspassport.app.data.local.entity.PassportStampEntity
 import com.atlaspassport.app.data.local.entity.TravelPlaceEntity
 import com.atlaspassport.app.domain.model.StampBorderShape
 import com.atlaspassport.app.ui.components.NetworkStatusPill
+import com.atlaspassport.app.ui.security.AtlasShieldSheet
 import com.atlaspassport.app.ui.stamp.PassportStampCanvas
 import com.atlaspassport.app.ui.stamp.PlannedStampSilhouette
 
@@ -69,6 +74,11 @@ fun PassportScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showShieldSheet by remember { mutableStateOf(false) }
+
+    val countriesStamped = remember(state.collectedStamps) {
+        state.collectedStamps.mapNotNull { it.country.takeIf(String::isNotBlank) }.distinct().size
+    }
 
     LaunchedEffect(state.feedbackMessage) {
         state.feedbackMessage?.let {
@@ -87,6 +97,13 @@ fun PassportScreen(
                     )
                 },
                 actions = {
+                    IconButton(onClick = { showShieldSheet = true }) {
+                        Icon(
+                            Icons.Rounded.Security,
+                            contentDescription = "Atlas Shield Security",
+                            tint = PassportGold
+                        )
+                    }
                     NetworkStatusPill(
                         isOnline = state.isOnline,
                         modifier = Modifier.padding(end = 12.dp)
@@ -108,22 +125,25 @@ fun PassportScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Passport Cover / Progress Header Card
+            // Luxury Passport Cover matching app icon midnight-to-teal gradient
             item(span = { GridItemSpan(2) }) {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = InkNavy,
-                    shadowElevation = 4.dp
+                val coverGradient = Brush.linearGradient(
+                    colors = listOf(Color(0xFF0E1F36), Color(0xFF16354E), Color(0xFF1E4D5A))
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(coverGradient)
+                        .border(
+                            width = 1.2.dp,
+                            color = PassportGold.copy(alpha = 0.58f),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .padding(22.dp)
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(
-                                width = 1.dp,
-                                color = PassportGold.copy(alpha = 0.55f),
-                                shape = RoundedCornerShape(22.dp)
-                            )
-                            .padding(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -131,17 +151,26 @@ fun PassportScreen(
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = PassportGold
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             text = "${state.collectedStamps.size} of ${state.totalPlaces} Stamps Collected",
                             style = MaterialTheme.typography.headlineSmall,
                             color = Color.White
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(14.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            PassportStatChip(value = "$countriesStamped", label = "Countries")
+                            PassportStatChip(value = "${state.collectedStamps.size}", label = "Stamped")
+                            PassportStatChip(value = "${state.unvisitedPlaces.size}", label = "Upcoming")
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "Stamps unlock automatically on geofence arrival or when manually checked in. Tap any stamp to customize its local specialty.",
+                            text = "Tap any stamp to edit its local specialty emblem & ink.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = Color.White.copy(alpha = 0.76f),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -196,6 +225,34 @@ fun PassportScreen(
                 viewModel.selectStamp(null)
                 onOpenPlaceDetail(stamp.placeId)
             }
+        )
+    }
+
+    if (showShieldSheet) {
+        AtlasShieldSheet(onDismiss = { showShieldSheet = false })
+    }
+}
+
+@Composable
+private fun PassportStatChip(
+    value: String,
+    label: String
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .background(Color.White.copy(alpha = 0.09f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = PassportGold
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.8f)
         )
     }
 }

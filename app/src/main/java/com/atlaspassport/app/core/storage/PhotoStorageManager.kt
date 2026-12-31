@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import com.atlaspassport.app.core.security.AtlasSecurityGuard
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,12 +47,20 @@ class PhotoStorageManager @Inject constructor(
     }
 
     suspend fun importAndCompressPhoto(sourceUri: Uri): SavedPhotoResult? = withContext(Dispatchers.IO) {
+        // Block disguised non-image payloads (e.g., renamed APKs/scripts/executables) before decoding
+        if (!hasValidImageMagicBytes(sourceUri)) return@withContext null
+
         val exif = readExif(sourceUri)
         val decoded = decodeSampledBitmap(sourceUri, maxDimension = 1600) ?: return@withContext null
         val orientation = readExifOrientation(sourceUri)
         val oriented = rotateIfNeeded(decoded, orientation)
 
         val outputFile = File(photosDir, "photo_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.jpg")
+        if (!AtlasSecurityGuard.isPathInsideDir(photosDir, outputFile)) {
+            if (oriented !== decoded) decoded.recycle()
+            oriented.recycle()
+            return@withContext null
+        }
         FileOutputStream(outputFile).use { out ->
             oriented.compress(Bitmap.CompressFormat.JPEG, 82, out)
         }
@@ -62,6 +71,18 @@ class PhotoStorageManager @Inject constructor(
             absolutePath = outputFile.absolutePath,
             exif = exif
         )
+    }
+
+    private fun hasValidImageMagicBytes(uri: Uri): Boolean {
+        return runCatching {
+            val size = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            if (size > AtlasSecurityGuard.MAX_PHOTO_BYTES) return false
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val header = ByteArray(12)
+                val read = stream.read(header)
+                read >= 3 && AtlasSecurityGuard.isValidImageHeader(header)
+            } ?: false
+        }.getOrDefault(false)
     }
 
     fun readExif(uri: Uri): ExifMetadata {
